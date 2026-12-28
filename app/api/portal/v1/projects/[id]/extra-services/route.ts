@@ -16,7 +16,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
   if (!project || project.clientId !== session.clientId) return apiError("Não autorizado", 403);
 
   const services = await prisma.extraService.findMany({
-    where: { projectId: params.id },
+    where: { projectId: params.id, sentToClient: true },
     orderBy: { createdAt: "desc" },
   });
 

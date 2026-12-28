@@ -13,6 +13,8 @@ const schema = z.object({
   markAccepted: z.boolean().optional(),
   markRejected: z.boolean().optional(),
   markPending: z.boolean().optional(),
+  /** Enviar/recolher o serviço para o portal do cliente. */
+  sentToClient: z.boolean().optional(),
 }).strict();
 
 export async function PUT(
@@ -27,13 +29,16 @@ export async function PUT(
   const parsed = schema.safeParse(body);
   if (!parsed.success) return apiError(parsed.error.errors[0].message);
 
-  const { markPaid, markAccepted, markRejected, markPending, ...rest } = parsed.data;
+  const { markPaid, markAccepted, markRejected, markPending, sentToClient, ...rest } = parsed.data;
   const updateData: any = { ...rest };
   if (markPaid === true) updateData.paidAt = new Date();
   if (markPaid === false) updateData.paidAt = null;
   if (markAccepted === true) { updateData.status = "ACCEPTED"; updateData.acceptedAt = new Date(); }
   if (markRejected === true) { updateData.status = "REJECTED"; updateData.rejectedAt = new Date(); }
   if (markPending === true) { updateData.status = "PENDING_APPROVAL"; updateData.acceptedAt = null; updateData.rejectedAt = null; }
+  // Enviar para o cliente (ou recolher): controla a visibilidade no portal.
+  if (sentToClient === true) { updateData.sentToClient = true; updateData.sentToClientAt = new Date(); }
+  if (sentToClient === false) { updateData.sentToClient = false; updateData.sentToClientAt = null; }
 
   const existing = await prisma.extraService.findUnique({
     where: { id: params.serviceId, projectId: params.id },

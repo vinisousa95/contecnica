@@ -681,6 +681,7 @@ function TaskRow({
 
 // ── Extra Services Section ────────────────────────────────────
 function extraServiceLabel(s: any) {
+  if (!s.sentToClient) return "Rascunho";
   if (s.status === "REJECTED") return "Recusado";
   if (s.status === "PENDING_APPROVAL") return "Aguardando cliente";
   if (s.paidAt) return "Pago";
@@ -688,6 +689,7 @@ function extraServiceLabel(s: any) {
 }
 
 function extraServiceColor(s: any) {
+  if (!s.sentToClient) return "bg-gray-100 text-gray-500";
   if (s.status === "REJECTED") return "bg-red-100 text-red-700";
   if (s.status === "PENDING_APPROVAL") return "bg-amber-100 text-amber-700";
   if (s.paidAt) return "bg-green-100 text-green-700";
@@ -826,6 +828,19 @@ function ExtraServicesSection({ projectId }: { projectId: string }) {
         body: JSON.stringify({ markRejected: true }),
       });
       toast({ title: "Serviço rejeitado" });
+      qc.invalidateQueries({ queryKey: ["project-extra-services", projectId] });
+    } catch (e: any) {
+      toast({ title: "Erro", description: e.message, variant: "error" });
+    }
+  };
+
+  const handleSendToClient = async (serviceId: string, send: boolean) => {
+    try {
+      await apiFetch(`/api/v1/projects/${projectId}/extra-services/${serviceId}`, {
+        method: "PUT",
+        body: JSON.stringify({ sentToClient: send }),
+      });
+      toast({ title: send ? "Enviado ao cliente" : "Recolhido do cliente" });
       qc.invalidateQueries({ queryKey: ["project-extra-services", projectId] });
     } catch (e: any) {
       toast({ title: "Erro", description: e.message, variant: "error" });
@@ -1034,7 +1049,16 @@ function ExtraServicesSection({ projectId }: { projectId: string }) {
                 <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium w-fit ${extraServiceColor(s)}`}>
                   {extraServiceLabel(s)}
                 </span>
-                {s.status === "ACCEPTED" && !s.paidAt && (
+                {!s.sentToClient && (
+                  <button
+                    onClick={() => handleSendToClient(s.id, true)}
+                    title="Tornar visível no portal do cliente para aprovação"
+                    className="text-xs font-semibold text-white bg-[#EA580C] rounded-lg px-2.5 py-1 hover:bg-orange-700 transition-colors whitespace-nowrap"
+                  >
+                    Enviar para o cliente
+                  </button>
+                )}
+                {s.sentToClient && s.status === "ACCEPTED" && !s.paidAt && (
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => handleMarkPaid(s.id, true)}
@@ -1052,7 +1076,7 @@ function ExtraServicesSection({ projectId }: { projectId: string }) {
                     </button>
                   </div>
                 )}
-                {s.status === "ACCEPTED" && s.paidAt && (
+                {s.sentToClient && s.status === "ACCEPTED" && s.paidAt && (
                   <button
                     onClick={() => handleMarkPaid(s.id, false)}
                     title="Desfazer pagamento"
@@ -1061,7 +1085,7 @@ function ExtraServicesSection({ projectId }: { projectId: string }) {
                     Desfazer
                   </button>
                 )}
-                {s.status === "PENDING_APPROVAL" && (
+                {s.sentToClient && s.status === "PENDING_APPROVAL" && (
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => handleApprove(s.id)}

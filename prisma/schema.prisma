@@ -903,6 +903,10 @@ model ExtraService {
   photoUrl    String?            @map("photo_url")
 
   status      ExtraServiceStatus @default(PENDING_APPROVAL)
+  /// Só aparece no portal do cliente quando enviado. Nasce como rascunho
+  /// (false) para o admin revisar antes de mandar para aprovação.
+  sentToClient   Boolean   @default(false) @map("sent_to_client")
+  sentToClientAt DateTime? @map("sent_to_client_at")
   acceptedAt  DateTime?          @map("accepted_at")
   rejectedAt  DateTime?          @map("rejected_at")
   paidAt      DateTime?          @map("paid_at")

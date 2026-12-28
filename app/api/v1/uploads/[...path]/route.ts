@@ -117,7 +117,7 @@ async function isAuthorized(request: NextRequest, filePath: string, fileName: st
         select: { id: true },
       }),
       prisma.extraService.findFirst({
-        where: { photoUrl: { endsWith: filePath }, project: { clientId: portal.clientId } },
+        where: { photoUrl: { endsWith: filePath }, sentToClient: true, project: { clientId: portal.clientId } },
         select: { id: true },
       }),
     ]);
